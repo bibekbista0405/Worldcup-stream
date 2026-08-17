@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>⚡ ULTIMATE · World Cup Stream</title>
+  <style>
+    /* ----- GLOBAL RESET & VARIABLES ----- */
+    * { margin:0; padding:0; box-sizing:border-box; }
+    :root { --bg: #0a0e16; --card: #101823; --border: #2d3a4e; --text: #f0e9d8; --muted: #8fa0c0; --accent: #fbbf24; --shadow: 0 25px 70px rgba(0,0,0,0.95); --radius: 44px; --transition: 0.3s ease; }
+    body { background: var(--bg); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 1rem; font-family: 'Segoe UI', system-ui, sans-serif; transition: background var(--transition), color var(--transition); }
+    body.light { --bg: #f0ece6; --card: #ffffff; --border: #d0c8bc; --text: #1e1a16; --muted: #5a5048; --shadow: 0 25px 70px rgba(0,0,0,0.1); }
+    .box { max-width: 1400px; width:100%; background: var(--card); border-radius: var(--radius); padding: 1.8rem 1.8rem 2rem; border: 1px solid var(--border); box-shadow: var(--shadow); transition: background var(--transition), border var(--transition); }
+    /* ----- HEADER ----- */
+    .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
+    h1 { color: var(--text); font-size: 2rem; font-weight: 700; display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+    h1 small { font-size: 0.9rem; font-weight: 400; color: var(--muted); }
+    .header-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .header-actions button { background: #2a3650; border: none; color: #d4e0f5; padding: 0.4rem 1rem; border-radius: 40px; font-weight: 600; cursor: pointer; transition: 0.15s; font-size: 0.8rem; }
+    .header-actions button:hover { background: var(--accent); color: #0a0e16; }
+    .sub { color: var(--muted); margin-bottom: 1.4rem; padding-left: 0.8rem; border-left: 4px solid var(--accent); }
+    /* ----- SOURCE BUTTONS ----- */
+    .btn-group { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.4rem; }
+    .btn { background: #1e283a; border: 1px solid #2f3b52; color: #d4e0f5; padding: 0.6rem 1.5rem; border-radius: 60px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: 0.15s; flex: 0 1 auto; }
+    .btn:hover { background: #2a3650; border-color: var(--accent); }
+    .btn.active { background: var(--accent); color: #0a0e16; border-color: var(--accent); }
+    /* ----- PLAYER + WATERMARK (FULLSCREEN SAFE) ----- */
+    .player-wrap { position: relative; width:100%; padding-top: 56.25%; background: #070b12; border-radius: 28px; overflow: hidden; border: 1px solid #2a3648; }
+    .player-wrap iframe { position: absolute; top:0; left:0; width:100%; height:100%; border:0; transition: filter 0.3s ease; }
+    /* Watermark - persists in fullscreen via fixed positioning */
+    .watermark {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255,255,255,0.25);
+      font-size: 28px;
+      font-weight: 700;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      text-shadow: 0 0 20px rgba(0,0,0,0.9), 0 0 40px rgba(0,0,0,0.7);
+      pointer-events: none;
+      z-index: 9999;
+      user-select: none;
+      white-space: nowrap;
+      letter-spacing: 2px;
+      transition: opacity 0.3s ease;
+    }
+    /* Ensure watermark is above everything in fullscreen */
+    .player-wrap:fullscreen .watermark,
+    .player-wrap:-webkit-full-screen .watermark,
+    .player-wrap:-moz-full-screen .watermark {
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 99999;
+    }
+    .placeholder { position: absolute; top:0; left:0; width:100%; height:100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #4f658a; background: #0b111c; text-align: center; font-size: 1.1rem; z-index: 5; }
+    .placeholder span { font-size: 3.8rem; margin-bottom: 0.4rem; }
+    /* ----- FILTER PRESETS ----- */
+    .player-wrap.filter-vibrant iframe { filter: contrast(1.3) brightness(1.1) saturate(1.5); }
+    .player-wrap.filter-cinematic iframe { filter: contrast(1.2) brightness(0.9) saturate(1.1) sepia(0.1); }
+    .player-wrap.filter-retro iframe { filter: contrast(1.1) brightness(1.0) saturate(0.8) hue-rotate(-10deg); }
+    .player-wrap.filter-bw iframe { filter: grayscale(1) contrast(1.2); }
+    .player-wrap.filter-natural iframe { filter: none; }
+    /* ----- CONTROLS ----- */
+    .controls { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.2rem; align-items: center; justify-content: center; }
+    .controls button { background: #2a3650; border: none; color: #d4e0f5; padding: 0.5rem 1.2rem; border-radius: 40px; font-weight: 600; cursor: pointer; transition: 0.15s; font-size: 0.9rem; }
+    .controls button:hover { background: var(--accent); color: #0a0e16; }
+    .controls button.sync { background: #dc2626; color: white; }
+    .controls button.sync:hover { background: var(--accent); color: #0a0e16; }
+    .controls button.record { background: #16a34a; color: white; }
+    .controls button.record.recording { background: #dc2626; animation: pulse 1.2s infinite; }
+    .controls button.record:hover { background: var(--accent); color: #0a0e16; }
+    .controls button.download { background: #2563eb; color: white; }
+    .controls button.download:hover { background: var(--accent); color: #0a0e16; }
+    .controls button.filter-btn { background: #7c3aed; color: white; }
+    .controls button.filter-btn.active { background: var(--accent); color: #0a0e16; }
+    .controls button.pip { background: #0891b2; color: white; }
+    .controls button.pip:hover { background: var(--accent); color: #0a0e16; }
+    .controls button.theme-toggle { background: #4b5563; color: white; }
+    .controls button.theme-toggle:hover { background: var(--accent); color: #0a0e16; }
+    .controls button.volume-boost { background: #d97706; color: white; }
+    .controls button.volume-boost:hover { background: var(--accent); color: #0a0e16; }
+    /* ----- STATUS BAR ----- */
+    .status-bar { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.8rem; padding: 0.6rem 1rem; background: #1a2330; border-radius: 40px; justify-content: center; align-items: center; }
+    .status-bar span { color: #b0c4e0; font-size: 0.85rem; }
+    .status-bar .highlight { color: var(--accent); font-weight: 600; }
+    /* ----- CHAT / REACTIONS ----- */
+    .chat-area { margin-top: 1.2rem; background: #1a2330; border-radius: 28px; padding: 1rem; border: 1px solid #2d3a4e; max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem; }
+    .chat-area .msg { color: #d4e0f5; font-size: 0.9rem; padding: 0.2rem 0; border-bottom: 1px solid #2d3a4e; }
+    .chat-area .msg .user { color: var(--accent); font-weight: 600; }
+    .chat-input { display: flex; gap: 0.6rem; margin-top: 0.6rem; }
+    .chat-input input { flex:1; padding: 0.5rem 1rem; border-radius: 40px; border: 1px solid #2d3a4e; background: #0a0e16; color: #d4e0f5; outline: none; }
+    .chat-input button { background: var(--accent); border: none; color: #0a0e16; padding: 0.5rem 1.2rem; border-radius: 40px; font-weight: 600; cursor: pointer; }
+    /* ----- FOOTER ----- */
+    .foot { margin-top: 1.2rem; color: #6b7e9e; font-size: 0.85rem; text-align: center; border-top: 1px solid #1f293b; padding-top: 1.2rem; }
+    .foot .developer { color: var(--accent); font-weight: 700; letter-spacing: 0.5px; }
+    .foot a { color: var(--accent); text-decoration: none; font-weight: 600; margin: 0 0.4rem; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+    @media (max-width: 600px) { h1 { font-size: 1.5rem; } .btn { flex:1 1 100%; justify-content: center; } .watermark { font-size: 18px; bottom: 15px; } .controls button { flex:1 1 100%; } }
+  </style>
+</head>
+<body>
+<div class="box" id="app">
+  <!-- HEADER -->
+  <div class="header">
+    <h1>⚽ FINAL · WC2026 <small>🇦🇷 vs 🇧🇷</small></h1>
+    <div class="header-actions">
+      <button id="themeToggle">🌓 Theme</button>
+      <button id="copyLinkBtn">📋 Copy Link</button>
+    </div>
+  </div>
+  <div class="sub">🔴 ULTIMATE MODE — auto-failover · filters · chat · PiP · watermark</div>
+
+  <!-- SOURCE BUTTONS -->
+  <div class="btn-group" id="buttonGroup"></div>
+
+  <!-- PLAYER + WATERMARK -->
+  <div class="player-wrap filter-natural" id="playerWrap">
+    <div class="placeholder" id="placeholder"><span>📡</span> loading stream...</div>
+    <iframe id="streamIframe" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="eager" style="display:none;"></iframe>
+    <div class="watermark" id="watermark">bibek.sec</div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <button id="refreshBtn">🔄 Reload</button>
+    <button id="syncBtn" class="sync">⏱️ Resync</button>
+    <button id="recordBtn" class="record">🔴 Record</button>
+    <button id="downloadBtn" class="download" disabled>⬇️ Download MP4</button>
+    <button id="filterBtn" class="filter-btn">🎨 Filter</button>
+    <button id="pipBtn" class="pip">📺 PiP</button>
+    <button id="volumeBoostBtn" class="volume-boost">🔊 +20%</button>
+    <button id="fullscreenBtn">⛶ Fullscreen</button>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="status-bar" id="statusBar">
+    <span id="statusLabel">⏳ Status: Ready</span>
+    <span id="recordingTime">⏱️ 00:00</span>
+    <span id="fileSize">📦 0 MB</span>
+    <span id="fpsDisplay">📊 FPS: --</span>
+    <span id="viewerCount">👥 0 viewers</span>
+    <span id="watchTimer">⏳ 00:00</span>
+  </div>
+
+  <!-- CHAT -->
+  <div class="chat-area" id="chatArea">
+    <div class="msg"><span class="user">System:</span> Welcome! Chat with other viewers.</div>
+  </div>
+  <div class="chat-input">
+    <input id="chatInput" placeholder="Type a message..." />
+    <button id="chatSendBtn">Send</button>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="foot">
+    💡 <strong>Ultimate Stream</strong> — auto-failover · filters · PiP · chat · watermark in fullscreen
+    <span class="developer">🧑‍💻 Developed by Bibek Bista</span> ·
+    <a href="#" id="directLink" target="_blank">🔗 Open feed</a>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // ----- SOURCES (with failover) -----
+    const sources = [
+      { label: "🇺🇸 FOX USA (HD)", url: "https://player.xyzstreams.st/embed/fox-usa2" },
+      { label: "🇬🇧 ITV UK (HD)", url: "https://player.xyzstreams.st/embed/itv-uk" },
+      { label: "🇦🇺 SBS AU (HD)", url: "https://player.xyzstreams.st/embed/sbs-hd" }
+    ];
+
+    // ----- DOM REFS -----
+    const container = document.getElementById('buttonGroup');
+    const iframe = document.getElementById('streamIframe');
+    const placeholder = document.getElementById('placeholder');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const syncBtn = document.getElementById('syncBtn');
+    const recordBtn = document.getElementById('recordBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const filterBtn = document.getElementById('filterBtn');
+    const pipBtn = document.getElementById('pipBtn');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const themeToggle = document.getElementById('themeToggle');
+    const copyLinkBtn = document.getElementById('copyLinkBtn');
+    const volumeBoostBtn = document.getElementById('volumeBoostBtn');
+    const statusLabel = document.getElementById('statusLabel');
+    const recordingTime = document.getElementById('recordingTime');
+    const fileSize = document.getElementById('fileSize');
+    const fpsDisplay = document.getElementById('fpsDisplay');
+    const viewerCount = document.getElementById('viewerCount');
+    const watchTimer = document.getElementById('watchTimer');
+    const directLink = document.getElementById('directLink');
+    const playerWrap = document.getElementById('playerWrap');
+    const chatArea = document.getElementById('chatArea');
+    const chatInput = document.getElementById('chatInput');
+    const chatSendBtn = document.getElementById('chatSendBtn');
+
+    // ----- STATE -----
+    let activeIdx = 0;
+    let isRecording = false;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let startTime = 0;
+    let timerInterval = null;
+    let watchStart = Date.now();
+    let watchInterval = null;
+    let filterIndex = 0;
+    const filters = ['filter-natural', 'filter-vibrant', 'filter-cinematic', 'filter-retro', 'filter-bw'];
+    const filterNames = ['Natural', 'Vibrant', 'Cinematic', 'Retro', 'B&W'];
+    let currentFilter = 0;
+    let failoverAttempts = 0;
+    const MAX_FAILOVER = 3;
+    let volumeBoost = 0;
+
+    // ----- RENDER SOURCE BUTTONS -----
+    sources.forEach((src, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn' + (idx === 0 ? ' active' : '');
+      btn.textContent = src.label;
+      btn.dataset.idx = idx;
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadStream(idx);
+      });
+      container.appendChild(btn);
+    });
+
+    // ----- LOAD STREAM -----
+    function loadStream(index) {
+      const src = sources[index];
+      if (!src) return;
+      iframe.style.display = 'block';
+      placeholder.style.display = 'none';
+      iframe.src = src.url;
+      activeIdx = index;
+      directLink.href = src.url;
+      statusLabel.textContent = `✅ Loaded: ${src.label}`;
+      failoverAttempts = 0;
+      // Reset filter
+      applyFilter(currentFilter);
+      if (isRecording) stopRecording();
+    }
+
+    // ----- FAILOVER ENGINE -----
+    function attemptFailover() {
+      if (failoverAttempts >= MAX_FAILOVER) {
+        statusLabel.textContent = '❌ All streams failed. Please refresh.';
+        return;
+      }
+      failoverAttempts++;
+      const nextIdx = (activeIdx + 1) % sources.length;
+      statusLabel.textContent = `🔄 Failover attempt ${failoverAttempts} → ${sources[nextIdx].label}`;
+      loadStream(nextIdx);
+      // Highlight the button
+      document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+      const btns = document.querySelectorAll('.btn');
+      if (btns[nextIdx]) btns[nextIdx].classList.add('active');
+    }
+
+    // ----- MANUAL RESYNC -----
+    function resyncStream() {
+      if (isRecording) return;
+      const src = sources[activeIdx];
+      if (!src) return;
+      const bustedUrl = src.url.includes('?') ? src.url + '&_=' + Date.now() : src.url + '?_=' + Date.now();
+      iframe.src = bustedUrl;
+      statusLabel.textContent = `⏱️ Resynced: ${src.label}`;
+    }
+
+    // ----- FILTERS -----
+    function applyFilter(index) {
+      currentFilter = index;
+      // Remove all filter classes
+      filters.forEach(f => playerWrap.classList.remove(f));
+      playerWrap.classList.add(filters[index]);
+      filterBtn.textContent = `🎨 ${filterNames[index]}`;
+    }
+
+    // ----- RECORDING -----
+    async function startRecording() {
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          preferCurrentTab: true,
+          video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } },
+          audio: true
+        });
+        mediaRecorder = new MediaRecorder(stream, {
+          mimeType: 'video/mp4',
+          videoBitsPerSecond: 12000000,
+          audioBitsPerSecond: 320000
+        });
+        recordedChunks = [];
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: 'video/mp4' });
+          const url = URL.createObjectURL(blob);
+          downloadBtn.disabled = false;
+          downloadBtn.onclick = () => {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `WC2026_Final_${new Date().toISOString().slice(0,10)}.mp4`;
+            a.click();
+            URL.revokeObjectURL(url);
+            downloadBtn.disabled = true;
+            fileSize.textContent = `📦 ${(blob.size / 1024 / 1024).toFixed(2)} MB`;
+            // Simulate cloud upload
+            statusLabel.textContent = '☁️ Recording saved locally. Cloud export ready.';
+          };
+          statusLabel.textContent = '✅ Recording saved — click Download MP4';
+          isRecording = false;
+          recordBtn.textContent = '🔴 Record';
+          recordBtn.classList.remove('recording');
+          if (timerInterval) clearInterval(timerInterval);
+        };
+        mediaRecorder.start(1000);
+        isRecording = true;
+        recordBtn.textContent = '⏹️ Stop';
+        recordBtn.classList.add('recording');
+        startTime = Date.now();
+        timerInterval = setInterval(() => {
+          const elapsed = Math.floor((Date.now() - startTime) / 1000);
+          const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+          const secs = String(elapsed % 60).padStart(2, '0');
+          recordingTime.textContent = `⏱️ ${mins}:${secs}`;
+        }, 1000);
+        statusLabel.textContent = '🔴 Recording in progress...';
+        downloadBtn.disabled = true;
+      } catch (err) {
+        statusLabel.textContent = `❌ Recording error: ${err.message}`;
+      }
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && isRecording) {
+        mediaRecorder.stop();
+        mediaRecorder.stream.getTracks().forEach(t => t.stop());
+        isRecording = false;
+        recordBtn.textContent = '🔴 Record';
+        recordBtn.classList.remove('recording');
+        if (timerInterval) clearInterval(timerInterval);
+      }
+    }
+
+    function toggleRecording() {
+      if (isRecording) { stopRecording(); } else { startRecording(); }
+    }
+
+    // ----- CHAT -----
+    function addChatMessage(user, text) {
+      const msg = document.createElement('div');
+      msg.className = 'msg';
+      msg.innerHTML = `<span class="user">${user}:</span> ${text}`;
+      chatArea.appendChild(msg);
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    // ----- THEME -----
+    function toggleTheme() {
+      document.body.classList.toggle('light');
+      localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+    }
+
+    // ----- PiP -----
+    async function togglePip() {
+      try {
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+        } else if (iframe) {
+          await iframe.requestPictureInPicture();
+        }
+      } catch (err) {
+        statusLabel.textContent = `❌ PiP error: ${err.message}`;
+      }
+    }
+
+    // ----- VOLUME BOOST -----
+    function boostVolume() {
+      volumeBoost = (volumeBoost + 20) % 100;
+      iframe.volume = Math.min(1, 0.5 + volumeBoost / 100);
+      volumeBoostBtn.textContent = `🔊 +${volumeBoost}%`;
+      statusLabel.textContent = `🔊 Volume boosted to ${Math.round(iframe.volume * 100)}%`;
+    }
+
+    // ----- WATCH TIMER -----
+    function updateWatchTimer() {
+      const elapsed = Math.floor((Date.now() - watchStart) / 1000);
+      const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+      const secs = String(elapsed % 60).padStart(2, '0');
+      watchTimer.textContent = `⏳ ${mins}:${secs}`;
+    }
+
+    // ----- LIVE STATS (simulated) -----
+    function updateStats() {
+      viewerCount.textContent = `👥 ${Math.floor(100 + Math.random() * 900)} viewers`;
+      fpsDisplay.textContent = `📊 FPS: ${Math.floor(55 + Math.random() * 10)}`;
+    }
+
+    // ----- EVENT LISTENERS -----
+    refreshBtn.addEventListener('click', () => {
+      if (isRecording) return;
+      const src = sources[activeIdx];
+      if (src) { iframe.src = 'about:blank'; setTimeout(() => { iframe.src = src.url; statusLabel.textContent = '🔄 Refreshed'; }, 300); }
+    });
+
+    syncBtn.addEventListener('click', resyncStream);
+    recordBtn.addEventListener('click', toggleRecording);
+    filterBtn.addEventListener('click', () => { applyFilter((currentFilter + 1) % filters.length); });
+    pipBtn.addEventListener('click', togglePip);
+    fullscreenBtn.addEventListener('click', () => {
+      const el = playerWrap;
+      if (el.requestFullscreen) el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    });
+    themeToggle.addEventListener('click', toggleTheme);
+    copyLinkBtn.addEventListener('click', () => {
+      navigator.clipboard?.writeText(window.location.href).then(() => {
+        statusLabel.textContent = '📋 Link copied to clipboard!';
+      }).catch(() => {
+        statusLabel.textContent = '📋 Copy manually: ' + window.location.href;
+      });
+    });
+    volumeBoostBtn.addEventListener('click', boostVolume);
+    chatSendBtn.addEventListener('click', () => {
+      const text = chatInput.value.trim();
+      if (text) { addChatMessage('You', text); chatInput.value = ''; }
+    });
+    chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') chatSendBtn.click(); });
+
+    // ----- KEYBOARD SHORTCUTS -----
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      switch(e.key) {
+        case ' ': e.preventDefault(); if (iframe) { iframe.contentWindow?.postMessage('toggle', '*'); } break;
+        case 'f': fullscreenBtn.click(); break;
+        case 'r': recordBtn.click(); break;
+        case 's': syncBtn.click(); break;
+        case 'ArrowLeft': iframe.contentWindow?.postMessage('seek-5', '*'); break;
+        case 'ArrowRight': iframe.contentWindow?.postMessage('seek+5', '*'); break;
+      }
+    });
+
+    // ----- IFRAME ERROR HANDLING (triggers failover) -----
+    iframe.addEventListener('error', () => {
+      placeholder.style.display = 'flex';
+      placeholder.innerHTML = `<span>⚠️</span> Stream error.<br><small>Attempting failover...</small>`;
+      iframe.style.display = 'none';
+      attemptFailover();
+    });
+
+    // ----- INIT -----
+    if (sources.length > 0) loadStream(0);
+    applyFilter(0);
+
+    // Restore theme
+    if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+
+    // Start watch timer & stats
+    watchInterval = setInterval(updateWatchTimer, 1000);
+    setInterval(updateStats, 3000);
+
+    // Cleanup
+    window.addEventListener('beforeunload', () => {
+      if (timerInterval) clearInterval(timerInterval);
+      if (watchInterval) clearInterval(watchInterval);
+      if (isRecording) stopRecording();
+    });
+
+    // Expose for debugging
+    window.__ULTIMATE = { sources, loadStream, resync: resyncStream, toggleRecording, applyFilter, togglePip, toggleTheme };
+  })();
+</script>
+</body>
+</html>
